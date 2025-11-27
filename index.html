@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modul Interaktif: Informatika & Dasar DKV</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f5f5f4; /* stone-100 */
+            color: #1c1917; /* stone-900 */
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 300px;
+        }
+
+        .scratch-block {
+            cursor: pointer;
+            transition: transform 0.1s;
+            user-select: none;
+        }
+        .scratch-block:active {
+            transform: scale(0.98);
+        }
+
+        .nav-btn.active {
+            background-color: #e7e5e4; /* stone-200 */
+            border-left: 4px solid #0ea5e9; /* sky-500 */
+            font-weight: 600;
+        }
+
+        /* Hide scrollbar for clean UI */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+    <!-- Chosen Palette: Warm Neutrals (Stone) with Sky Blue and Sage Green accents for a calm, educational feel. -->
+    <!-- Application Structure Plan: 
+         Designed as a "Digital Learning Dashboard".
+         1. Sidebar Navigation: Allows non-linear access to the 4 main modules (CT, Ethics, Scratch, AI) + Overview.
+         2. Overview Dashboard: Shows a visual breakdown of material composition using Chart.js to give users a high-level view of the curriculum weight.
+         3. Content Panels (Tabs): Each section is a distinct view focusing on interactivity:
+            - CT: Flip cards for definitions to encourage active recall.
+            - Ethics: Comparative grid for licenses to clarify distinctions.
+            - Scratch: An interactive "Virtual Stage" (Canvas) to teach coordinates and logic without needing the actual software.
+            - AI: Feature grid with specific use-cases.
+         4. Assessment: A dynamic quiz tab to synthesize learning, simulating the source "Bank Soal".
+    -->
+    <!-- Visualization & Content Choices:
+         1. Overview Chart: Doughnut Chart (Chart.js) -> Goal: Inform -> Shows distribution of topics (Scratch is dominant).
+         2. CT Pillars: Interactive Cards -> Goal: Organize -> Users click to reveal definitions/examples.
+         3. Scratch Stage: HTML5 Canvas -> Goal: Change/Inform -> Users click buttons to move a square, visualizing (x,y) coordinate changes dynamically. 
+         4. Logic Blocks: Color-coded lists matching Scratch's actual UI -> Goal: Organize -> Visual association memory.
+         5. Quiz: JS Logic -> Goal: Engagement -> Validates understanding of the source report.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="flex h-screen overflow-hidden text-stone-800">
+
+    <!-- Sidebar Navigation -->
+    <nav class="w-20 lg:w-64 flex-shrink-0 bg-white border-r border-stone-200 flex flex-col justify-between transition-all duration-300">
+        <div>
+            <div class="h-16 flex items-center justify-center lg:justify-start lg:px-6 border-b border-stone-100">
+                <i class="fa-solid fa-shapes text-sky-600 text-xl"></i>
+                <span class="ml-3 font-bold text-lg hidden lg:block text-stone-700">Modul DKV</span>
+            </div>
+            
+            <div class="mt-6 flex flex-col gap-2 px-2">
+                <button onclick="switchTab('overview')" class="nav-btn active w-full flex items-center p-3 rounded-lg hover:bg-stone-50 text-left transition-colors" id="btn-overview">
+                    <i class="fa-solid fa-chart-pie w-6 text-center text-stone-500"></i>
+                    <span class="ml-3 hidden lg:block">Ringkasan</span>
+                </button>
+                <button onclick="switchTab('ct')" class="nav-btn w-full flex items-center p-3 rounded-lg hover:bg-stone-50 text-left transition-colors" id="btn-ct">
+                    <i class="fa-solid fa-brain w-6 text-center text-amber-500"></i>
+                    <span class="ml-3 hidden lg:block">Berpikir Komputasional</span>
+                </button>
+                <button onclick="switchTab('ethics')" class="nav-btn w-full flex items-center p-3 rounded-lg hover:bg-stone-50 text-left transition-colors" id="btn-ethics">
+                    <i class="fa-solid fa-scale-balanced w-6 text-center text-rose-500"></i>
+                    <span class="ml-3 hidden lg:block">Etika & Lisensi</span>
+                </button>
+                <button onclick="switchTab('scratch')" class="nav-btn w-full flex items-center p-3 rounded-lg hover:bg-stone-50 text-left transition-colors" id="btn-scratch">
+                    <i class="fa-solid fa-cat w-6 text-center text-orange-500"></i>
+                    <span class="ml-3 hidden lg:block">Scratch Visual</span>
+                </button>
+                <button onclick="switchTab('ai')" class="nav-btn w-full flex items-center p-3 rounded-lg hover:bg-stone-50 text-left transition-colors" id="btn-ai">
+                    <i class="fa-solid fa-wand-magic-sparkles w-6 text-center text-purple-500"></i>
+                    <span class="ml-3 hidden lg:block">AI Generatif</span>
+                </button>
+                <button onclick="switchTab('quiz')" class="nav-btn w-full flex items-center p-3 rounded-lg hover:bg-stone-50 text-left transition-colors" id="btn-quiz">
+                    <i class="fa-solid fa-circle-question w-6 text-center text-emerald-600"></i>
+                    <span class="ml-3 hidden lg:block">Latihan Soal</span>
+                </button>
+            </div>
+        </div>
+        
+        <div class="p-4 border-t border-stone-100 hidden lg:block">
+            <div class="bg-stone-100 rounded-lg p-3 text-xs text-stone-500">
+                <p class="font-semibold mb-1">Status Pembelajaran</p>
+                <div class="w-full bg-stone-300 h-1.5 rounded-full mt-1">
+                    <div id="progress-bar" class="bg-sky-500 h-1.5 rounded-full" style="width: 0%"></div>
+                </div>
+                <p class="mt-1 text-right" id="progress-text">0% Selesai</p>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto no-scrollbar bg-stone-50 relative">
+        
+        <!-- Header Mobile -->
+        <header class="lg:hidden h-16 bg-white border-b border-stone-200 flex items-center px-4 sticky top-0 z-10">
+            <h1 class="font-bold text-stone-700">Informatika & DKV</h1>
+        </header>
+
+        <div class="p-6 lg:p-10 max-w-7xl mx-auto">
+
+            <!-- VIEW: OVERVIEW -->
+            <section id="view-overview" class="space-y-8 animate-fade-in">
+                <div class="bg-white rounded-2xl p-8 shadow-sm border border-stone-100">
+                    <h1 class="text-3xl font-bold text-stone-800 mb-2">Selamat Datang di Modul Interaktif</h1>
+                    <p class="text-stone-600 text-lg leading-relaxed">
+                        Aplikasi ini dirancang untuk membantu Anda memahami konsep dasar Informatika dan Desain Komunikasi Visual (DKV). 
+                        Materi disusun dari basis data <strong>Bank Soal KKADKV11</strong>, mencakup logika berpikir, etika digital, hingga penguasaan teknis alat modern.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Distribution Chart -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100 flex flex-col">
+                        <h2 class="text-xl font-bold text-stone-800 mb-4 flex items-center">
+                            <i class="fa-solid fa-chart-pie mr-2 text-sky-500"></i> Komposisi Materi
+                        </h2>
+                        <div class="chart-container flex-grow flex items-center justify-center">
+                            <canvas id="contentChart"></canvas>
+                        </div>
+                        <p class="text-sm text-stone-500 mt-4 text-center">
+                            Visualisasi proporsi materi berdasarkan bobot soal dalam modul.
+                        </p>
+                    </div>
+
+                    <!-- Quick Stats / Goals -->
+                    <div class="grid grid-cols-1 gap-4">
+                        <div class="bg-amber-50 p-6 rounded-2xl border border-amber-100">
+                            <h3 class="font-bold text-amber-800 text-lg mb-2">Berpikir Komputasional</h3>
+                            <p class="text-amber-700 text-sm">Pelajari 4 pilar utama untuk memecahkan masalah desain yang kompleks secara terstruktur.</p>
+                        </div>
+                        <div class="bg-orange-50 p-6 rounded-2xl border border-orange-100">
+                            <h3 class="font-bold text-orange-800 text-lg mb-2">Logika Scratch</h3>
+                            <p class="text-orange-700 text-sm">Pahami blok kode, koordinat Cartesian, dan logika pemrograman visual.</p>
+                        </div>
+                        <div class="bg-purple-50 p-6 rounded-2xl border border-purple-100">
+                            <h3 class="font-bold text-purple-800 text-lg mb-2">AI Tools</h3>
+                            <p class="text-purple-700 text-sm">Eksplorasi fitur AI di Canva seperti Magic Switch dan Beat Sync.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW: COMPUTATIONAL THINKING -->
+            <section id="view-ct" class="hidden space-y-8 animate-fade-in">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold text-stone-800 mb-2">Berpikir Komputasional</h2>
+                    <p class="text-stone-600">Metode pemecahan masalah yang diterapkan dalam proses kreatif desain, bukan hanya untuk programmer.</p>
+                </div>
+
+                <!-- 4 Pillars Interactive Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Card 1 -->
+                    <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden group cursor-pointer hover:shadow-md transition-shadow" onclick="toggleCard('ct-1')">
+                        <div class="h-2 bg-amber-500"></div>
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-4">
+                                <h3 class="text-xl font-bold text-stone-800">1. Dekomposisi</h3>
+                                <i class="fa-solid fa-layer-group text-amber-500 text-2xl"></i>
+                            </div>
+                            <p class="text-stone-600 font-medium">Memecah masalah besar menjadi bagian kecil.</p>
+                            <div id="ct-1" class="hidden mt-4 pt-4 border-t border-stone-100 text-sm text-stone-600 bg-amber-50/50 p-3 rounded">
+                                <strong>Penerapan Desain:</strong><br>
+                                Mendesain kampanye nasional dibagi menjadi segmen audiens (usia, lokasi) untuk ditangani satu per satu, alih-alih membuat satu desain umum yang tidak efektif.
+                            </div>
+                            <p class="text-xs text-stone-400 mt-2 text-right italic">Klik untuk detail</p>
+                        </div>
+                    </div>
+
+                    <!-- Card 2 -->
+                    <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden group cursor-pointer hover:shadow-md transition-shadow" onclick="toggleCard('ct-2')">
+                        <div class="h-2 bg-sky-500"></div>
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-4">
+                                <h3 class="text-xl font-bold text-stone-800">2. Abstraksi</h3>
+                                <i class="fa-solid fa-filter text-sky-500 text-2xl"></i>
+                            </div>
+                            <p class="text-stone-600 font-medium">Fokus pada info penting, abaikan detail tak relevan.</p>
+                            <div id="ct-2" class="hidden mt-4 pt-4 border-t border-stone-100 text-sm text-stone-600 bg-sky-50/50 p-3 rounded">
+                                <strong>Penerapan Desain:</strong><br>
+                                Dalam infografis, desainer menghilangkan angka desimal rumit (misal: 10.543,21) menjadi visual sederhana atau pembulatan (10,5k) agar mudah dipahami audiens.
+                            </div>
+                            <p class="text-xs text-stone-400 mt-2 text-right italic">Klik untuk detail</p>
+                        </div>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden group cursor-pointer hover:shadow-md transition-shadow" onclick="toggleCard('ct-3')">
+                        <div class="h-2 bg-emerald-500"></div>
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-4">
+                                <h3 class="text-xl font-bold text-stone-800">3. Pengenalan Pola</h3>
+                                <i class="fa-solid fa-magnifying-glass-chart text-emerald-500 text-2xl"></i>
+                            </div>
+                            <p class="text-stone-600 font-medium">Mencari kesamaan bentuk atau tren.</p>
+                            <div id="ct-3" class="hidden mt-4 pt-4 border-t border-stone-100 text-sm text-stone-600 bg-emerald-50/50 p-3 rounded">
+                                <strong>Penerapan Desain:</strong><br>
+                                Menganalisis layout yang sukses pada kampanye sebelumnya atau mengenali tren visual yang sedang viral untuk direplikasi pada karya baru.
+                            </div>
+                            <p class="text-xs text-stone-400 mt-2 text-right italic">Klik untuk detail</p>
+                        </div>
+                    </div>
+
+                    <!-- Card 4 -->
+                    <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden group cursor-pointer hover:shadow-md transition-shadow" onclick="toggleCard('ct-4')">
+                        <div class="h-2 bg-rose-500"></div>
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-4">
+                                <h3 class="text-xl font-bold text-stone-800">4. Algoritma</h3>
+                                <i class="fa-solid fa-list-ol text-rose-500 text-2xl"></i>
+                            </div>
+                            <p class="text-stone-600 font-medium">Langkah-langkah runtut (step-by-step).</p>
+                            <div id="ct-4" class="hidden mt-4 pt-4 border-t border-stone-100 text-sm text-stone-600 bg-rose-50/50 p-3 rounded">
+                                <strong>Penerapan Desain:</strong><br>
+                                Membuat SOP (Standard Operating Procedure) atau checklist alur kerja desain mulai dari sketsa kasar, digitalisasi, pewarnaan, hingga ekspor final.
+                            </div>
+                            <p class="text-xs text-stone-400 mt-2 text-right italic">Klik untuk detail</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW: ETHICS & LICENSES -->
+            <section id="view-ethics" class="hidden space-y-8 animate-fade-in">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold text-stone-800 mb-2">Etika Digital & Lisensi</h2>
+                    <p class="text-stone-600">Memahami batasan hukum dan moral dalam berkarya di dunia digital.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- License Table -->
+                    <div class="lg:col-span-2 bg-white rounded-xl border border-stone-200 overflow-hidden">
+                        <div class="bg-stone-50 p-4 border-b border-stone-200">
+                            <h3 class="font-bold text-stone-700">Perbandingan Lisensi Perangkat Lunak</h3>
+                        </div>
+                        <div class="p-0">
+                            <table class="w-full text-left text-sm text-stone-600">
+                                <thead class="bg-stone-50 border-b border-stone-200 text-xs uppercase text-stone-500">
+                                    <tr>
+                                        <th class="px-6 py-3">Jenis</th>
+                                        <th class="px-6 py-3">Biaya</th>
+                                        <th class="px-6 py-3">Source Code</th>
+                                        <th class="px-6 py-3">Modifikasi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-stone-100">
+                                    <tr class="hover:bg-stone-50">
+                                        <td class="px-6 py-4 font-bold text-emerald-600">Open Source</td>
+                                        <td class="px-6 py-4">Gratis/Berbayar</td>
+                                        <td class="px-6 py-4">Terbuka</td>
+                                        <td class="px-6 py-4"><i class="fa-solid fa-check text-green-500"></i> Boleh</td>
+                                    </tr>
+                                    <tr class="hover:bg-stone-50">
+                                        <td class="px-6 py-4 font-bold text-blue-600">Freeware</td>
+                                        <td class="px-6 py-4">Gratis</td>
+                                        <td class="px-6 py-4">Tertutup</td>
+                                        <td class="px-6 py-4"><i class="fa-solid fa-xmark text-red-500"></i> Tidak</td>
+                                    </tr>
+                                    <tr class="hover:bg-stone-50">
+                                        <td class="px-6 py-4 font-bold text-amber-600">Shareware</td>
+                                        <td class="px-6 py-4">Trial (Berbayar)</td>
+                                        <td class="px-6 py-4">Tertutup</td>
+                                        <td class="px-6 py-4"><i class="fa-solid fa-xmark text-red-500"></i> Tidak</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="p-4 bg-stone-50 text-xs text-stone-500 italic border-t border-stone-200">
+                            *Shareware mewajibkan pembayaran setelah masa percobaan habis.
+                        </div>
+                    </div>
+
+                    <!-- Ethics List -->
+                    <div class="bg-white rounded-xl border border-stone-200 p-6">
+                        <h3 class="font-bold text-stone-700 mb-4">Pelanggaran Etika Utama</h3>
+                        <ul class="space-y-4">
+                            <li class="flex items-start">
+                                <span class="flex-shrink-0 w-8 h-8 bg-red-100 text-red-600 rounded-full flex items-center justify-center mr-3">
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                </span>
+                                <div>
+                                    <h4 class="font-bold text-stone-800 text-sm">Plagiarisme</h4>
+                                    <p class="text-xs text-stone-500 mt-1">Mengambil karya orang lain tanpa izin atau atribusi.</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="flex-shrink-0 w-8 h-8 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center mr-3">
+                                    <i class="fa-solid fa-user-secret"></i>
+                                </span>
+                                <div>
+                                    <h4 class="font-bold text-stone-800 text-sm">Pelanggaran Privasi</h4>
+                                    <p class="text-xs text-stone-500 mt-1">Mengumpulkan data pengguna melebihi kebutuhan aplikasi (Data Minimization).</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="flex-shrink-0 w-8 h-8 bg-stone-100 text-stone-600 rounded-full flex items-center justify-center mr-3">
+                                    <i class="fa-solid fa-comments"></i>
+                                </span>
+                                <div>
+                                    <h4 class="font-bold text-stone-800 text-sm">Cyberbullying</h4>
+                                    <p class="text-xs text-stone-500 mt-1">Perundungan atau ancaman melalui media digital.</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW: SCRATCH INTERACTIVE -->
+            <section id="view-scratch" class="hidden space-y-8 animate-fade-in">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold text-stone-800 mb-2">Simulasi Pemrograman Visual</h2>
+                    <p class="text-stone-600">Pelajari konsep koordinat (X, Y) dan logika blok kode Scratch secara interaktif.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Interactive Stage -->
+                    <div class="bg-white rounded-xl shadow-lg border border-stone-200 p-6 flex flex-col items-center">
+                        <h3 class="font-bold text-stone-700 mb-2 w-full text-center">Stage (Panggung)</h3>
+                        <div class="text-sm text-stone-500 mb-4">Pusat Koordinat (0,0) ada di tengah.</div>
+                        
+                        <!-- Canvas Container -->
+                        <div class="relative w-full max-w-[400px] aspect-square bg-slate-50 border-2 border-slate-200 rounded-lg overflow-hidden cursor-crosshair chart-container h-[400px]" id="stage-container">
+                            <canvas id="scratchStage" width="400" height="400" class="w-full h-full"></canvas>
+                        </div>
+
+                        <!-- Data Display -->
+                        <div class="flex gap-4 mt-4 w-full justify-center">
+                            <div class="bg-orange-100 text-orange-800 px-4 py-2 rounded-lg font-mono">
+                                X: <span id="val-x">0</span>
+                            </div>
+                            <div class="bg-orange-100 text-orange-800 px-4 py-2 rounded-lg font-mono">
+                                Y: <span id="val-y">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Controls & Reference -->
+                    <div class="space-y-6">
+                        <!-- Controls -->
+                        <div class="bg-white rounded-xl shadow-sm border border-stone-200 p-6">
+                            <h3 class="font-bold text-stone-700 mb-4">Blok Perintah (Klik untuk Jalankan)</h3>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button onclick="moveSprite(0, 20)" class="scratch-block bg-blue-500 text-white p-3 rounded-lg text-sm font-bold text-left shadow-sm border-b-4 border-blue-700 hover:brightness-110">
+                                    Change Y by 20 (Naik)
+                                </button>
+                                <button onclick="moveSprite(0, -20)" class="scratch-block bg-blue-500 text-white p-3 rounded-lg text-sm font-bold text-left shadow-sm border-b-4 border-blue-700 hover:brightness-110">
+                                    Change Y by -20 (Turun)
+                                </button>
+                                <button onclick="moveSprite(-20, 0)" class="scratch-block bg-blue-500 text-white p-3 rounded-lg text-sm font-bold text-left shadow-sm border-b-4 border-blue-700 hover:brightness-110">
+                                    Change X by -20 (Kiri)
+                                </button>
+                                <button onclick="moveSprite(20, 0)" class="scratch-block bg-blue-500 text-white p-3 rounded-lg text-sm font-bold text-left shadow-sm border-b-4 border-blue-700 hover:brightness-110">
+                                    Change X by 20 (Kanan)
+                                </button>
+                                <button onclick="resetSprite()" class="col-span-2 scratch-block bg-yellow-400 text-white p-3 rounded-lg text-sm font-bold text-center shadow-sm border-b-4 border-yellow-600 hover:brightness-110 text-stone-900">
+                                    <i class="fa-solid fa-flag"></i> Go to X:0 Y:0 (Reset)
+                                </button>
+                            </div>
+                            <p class="text-xs text-stone-400 mt-3">
+                                *Blok warna <strong>Biru Tua</strong> adalah kategori <strong>Motion</strong>.
+                                <br>*Blok warna <strong>Kuning</strong> adalah kategori <strong>Events</strong>.
+                            </p>
+                        </div>
+
+                        <!-- Theory Reference -->
+                        <div class="bg-stone-50 rounded-xl p-6 border border-stone-200">
+                            <h3 class="font-bold text-stone-700 mb-2">Kamus Blok Scratch</h3>
+                            <ul class="space-y-2 text-sm text-stone-600">
+                                <li class="flex items-center"><span class="w-3 h-3 rounded-full bg-blue-700 mr-2"></span> <strong>Motion:</strong> Gerakan (Go to, Change x).</li>
+                                <li class="flex items-center"><span class="w-3 h-3 rounded-full bg-purple-600 mr-2"></span> <strong>Looks:</strong> Tampilan (Say, Next Costume).</li>
+                                <li class="flex items-center"><span class="w-3 h-3 rounded-full bg-yellow-400 mr-2"></span> <strong>Events:</strong> Pemicu (Green Flag, Broadcast).</li>
+                                <li class="flex items-center"><span class="w-3 h-3 rounded-full bg-orange-400 mr-2"></span> <strong>Control:</strong> Logika (If-Else, Repeat).</li>
+                                <li class="flex items-center"><span class="w-3 h-3 rounded-full bg-sky-300 mr-2"></span> <strong>Sensing:</strong> Sensor (Touching color).</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW: AI TOOLS -->
+            <section id="view-ai" class="hidden space-y-8 animate-fade-in">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold text-stone-800 mb-2">AI Generatif dalam Desain</h2>
+                    <p class="text-stone-600">Studi kasus fitur kecerdasan buatan pada platform Canva untuk mempercepat workflow.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Magic Media -->
+                    <div class="bg-gradient-to-br from-purple-500 to-indigo-600 rounded-2xl p-6 text-white shadow-lg">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-bold">Text to Image</h3>
+                            <i class="fa-solid fa-image text-2xl opacity-80"></i>
+                        </div>
+                        <p class="mb-4 text-purple-100">Juga dikenal sebagai Magic Media. Memungkinkan pengguna membuat gambar unik hanya dengan mengetikkan deskripsi teks (prompt).</p>
+                        <div class="bg-white/20 p-3 rounded-lg text-sm backdrop-blur-sm">
+                            <i class="fa-solid fa-keyboard mr-2"></i> Input: "Kucing astronaut di bulan" <br>
+                            <i class="fa-solid fa-arrow-right mr-2 mt-1"></i> Output: Ilustrasi unik yang dihasilkan AI.
+                        </div>
+                    </div>
+
+                    <!-- Magic Switch -->
+                    <div class="bg-white border border-stone-200 rounded-2xl p-6 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-bold text-stone-800">Magic Switch</h3>
+                            <i class="fa-solid fa-repeat text-blue-500 text-2xl"></i>
+                        </div>
+                        <p class="mb-4 text-stone-600">Transformasi format dokumen instan. Fitur produktivitas utama.</p>
+                        <ul class="text-sm text-stone-500 space-y-2">
+                            <li><i class="fa-solid fa-check text-green-500 mr-2"></i> Ubah Presentasi ke Dokumen (Ringkasan)</li>
+                            <li><i class="fa-solid fa-check text-green-500 mr-2"></i> Ubah Desain ke Postingan Blog</li>
+                            <li><i class="fa-solid fa-check text-green-500 mr-2"></i> Ubah Bahasa (Translate)</li>
+                        </ul>
+                    </div>
+
+                    <!-- Beat Sync -->
+                    <div class="bg-white border border-stone-200 rounded-2xl p-6 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-bold text-stone-800">Beat Sync</h3>
+                            <i class="fa-solid fa-music text-rose-500 text-2xl"></i>
+                        </div>
+                        <p class="mb-4 text-stone-600">Sinkronisasi audio-visual otomatis.</p>
+                        <p class="text-sm text-stone-500">Menyelaraskan transisi video dan animasi elemen agar pas dengan ketukan (beat) musik latar belakang secara otomatis.</p>
+                    </div>
+
+                    <!-- Embeds -->
+                    <div class="bg-white border border-stone-200 rounded-2xl p-6 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-bold text-stone-800">Embeds & Code</h3>
+                            <i class="fa-solid fa-code text-stone-500 text-2xl"></i>
+                        </div>
+                        <p class="mb-4 text-stone-600">Integrasi Eksternal.</p>
+                        <p class="text-sm text-stone-500">Meskipun Canva adalah <em>no-code</em>, menu <strong>Apps > Embed</strong> memungkinkan penyisipan widget eksternal atau video YouTube ke dalam desain.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW: QUIZ -->
+            <section id="view-quiz" class="hidden space-y-8 animate-fade-in">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold text-stone-800 mb-2">Latihan Soal</h2>
+                    <p class="text-stone-600">Uji pemahaman Anda terhadap materi modul ini.</p>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-8 max-w-3xl mx-auto" id="quiz-container">
+                    <!-- Dynamic Quiz Content Loaded Here -->
+                    <div id="quiz-question-block">
+                        <div class="flex justify-between items-center mb-6">
+                            <span class="text-sm font-bold text-sky-600 bg-sky-50 px-3 py-1 rounded-full" id="quiz-counter">Soal 1/5</span>
+                            <span class="text-sm text-stone-400">Pilih satu jawaban</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-stone-800 mb-6" id="question-text">Loading...</h3>
+                        <div class="space-y-3" id="options-container">
+                            <!-- Options -->
+                        </div>
+                    </div>
+                    
+                    <!-- Result Block (Hidden initially) -->
+                    <div id="quiz-result-block" class="hidden text-center py-8">
+                        <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
+                            <i class="fa-solid fa-trophy"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-stone-800 mb-2">Latihan Selesai!</h3>
+                        <p class="text-stone-600 mb-6">Skor Anda: <span id="final-score" class="font-bold text-2xl text-emerald-600">0</span> / 100</p>
+                        <button onclick="restartQuiz()" class="px-6 py-3 bg-stone-800 text-white rounded-lg hover:bg-stone-700 transition-colors">
+                            Ulangi Latihan
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        // --- DATA & STATE ---
+        const appState = {
+            currentTab: 'overview',
+            spritePos: { x: 0, y: 0 },
+            quizIndex: 0,
+            score: 0,
+            progress: 0
+        };
+
+        const quizData = [
+            {
+                q: "Apa nama pilar Berpikir Komputasional yang memecah masalah besar menjadi bagian-bagian kecil?",
+                opts: ["Abstraksi", "Dekomposisi", "Algoritma", "Pengenalan Pola"],
+                a: 1 // index of correct answer
+            },
+            {
+                q: "Lisensi software mana yang membolehkan pengguna memodifikasi kode sumber (source code)?",
+                opts: ["Freeware", "Shareware", "Open Source", "Commercial"],
+                a: 2
+            },
+            {
+                q: "Dalam Scratch, blok warna Kuning biasanya digunakan untuk kategori apa?",
+                opts: ["Motion (Gerakan)", "Looks (Tampilan)", "Events (Kejadian)", "Sensing (Sensor)"],
+                a: 2
+            },
+            {
+                q: "Jika Sprite bergerak ke kiri, nilai koordinat apa yang berubah?",
+                opts: ["X menjadi positif", "X menjadi negatif", "Y menjadi positif", "Y menjadi negatif"],
+                a: 1
+            },
+            {
+                q: "Fitur AI di Canva untuk mengubah format presentasi menjadi dokumen ringkas adalah...",
+                opts: ["Magic Media", "Beat Sync", "Magic Switch", "Text to Image"],
+                a: 2
+            }
+        ];
+
+        // --- NAVIGATION ---
+        function switchTab(tabId) {
+            // Update UI State
+            document.querySelectorAll('section[id^="view-"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+            
+            // Update Nav Buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-stone-100', 'font-semibold');
+                btn.querySelector('i').classList.add('text-stone-500'); // Reset icons generally
+            });
+            
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            activeBtn.classList.add('active');
+            
+            // Re-color specific active icons
+            const iconMap = {
+                'ct': 'text-amber-500', 'ethics': 'text-rose-500', 'scratch': 'text-orange-500',
+                'ai': 'text-purple-500', 'quiz': 'text-emerald-600', 'overview': 'text-stone-500'
+            };
+            // remove default gray from active
+            activeBtn.querySelector('i').classList.remove('text-stone-500');
+            // add specific color (handled by HTML class initially but ensure consistency)
+            
+            // Trigger specific inits
+            if (tabId === 'scratch') drawStage();
+            if (tabId === 'overview') initChart();
+            
+            updateProgress(tabId);
+        }
+
+        function updateProgress(tabId) {
+            const tabs = ['ct', 'ethics', 'scratch', 'ai', 'quiz'];
+            if(tabs.includes(tabId)) {
+                // Simple logic: visiting a tab adds 20% progress roughly
+                // In a real app, track 'visited' sets.
+                if (!appState.visited) appState.visited = new Set();
+                appState.visited.add(tabId);
+                const pct = Math.min(100, appState.visited.size * 20);
+                document.getElementById('progress-bar').style.width = `${pct}%`;
+                document.getElementById('progress-text').innerText = `${pct}% Selesai`;
+            }
+        }
+
+        function toggleCard(id) {
+            const el = document.getElementById(id);
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        // --- CHART.JS ---
+        function initChart() {
+            const ctx = document.getElementById('contentChart').getContext('2d');
+            
+            // Destroy existing chart if any (simple check)
+            if (window.myContentChart) window.myContentChart.destroy();
+
+            window.myContentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Scratch (Teknis)', 'Etika & Lisensi', 'Berpikir Komputasional', 'AI Tools'],
+                    datasets: [{
+                        data: [50, 20, 15, 15],
+                        backgroundColor: ['#f97316', '#f43f5e', '#f59e0b', '#a855f7'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        // --- SCRATCH CANVAS LOGIC ---
+        const canvas = document.getElementById('scratchStage');
+        const ctx = canvas.getContext('2d');
+        const width = 400;
+        const height = 400;
+        const centerX = width / 2;
+        const centerY = height / 2;
+
+        function drawStage() {
+            // Clear
+            ctx.clearRect(0, 0, width, height);
+
+            // Grid Lines
+            ctx.strokeStyle = '#e5e7eb';
+            ctx.lineWidth = 1;
+            // Vertical grid
+            for(let i=0; i<=width; i+=40) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, height); ctx.stroke();
+            }
+            // Horizontal grid
+            for(let i=0; i<=height; i+=40) {
+                ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(width, i); ctx.stroke();
+            }
+
+            // Axis
+            ctx.strokeStyle = '#f97316'; // Orange axis
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(centerX, 0); ctx.lineTo(centerX, height); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, centerY); ctx.lineTo(width, centerY); ctx.stroke();
+
+            // Sprite (Orange Cat/Box representation)
+            // Coordinates in canvas are Top-Left (0,0), but Scratch is Center (0,0)
+            // Conversion: CanvasX = CenterX + ScratchX, CanvasY = CenterY - ScratchY
+            const drawX = centerX + appState.spritePos.x;
+            const drawY = centerY - appState.spritePos.y; // Y is inverted in computer graphics vs Cartesian
+
+            ctx.fillStyle = '#f59e0b'; // Amber
+            ctx.fillRect(drawX - 20, drawY - 20, 40, 40); // 40x40 box centered
+            
+            // Eyes
+            ctx.fillStyle = 'white';
+            ctx.fillRect(drawX - 10, drawY - 10, 8, 8);
+            ctx.fillRect(drawX + 2, drawY - 10, 8, 8);
+            ctx.fillStyle = 'black';
+            ctx.fillRect(drawX - 6, drawY - 6, 2, 2);
+            ctx.fillRect(drawX + 6, drawY - 6, 2, 2);
+        }
+
+        function moveSprite(dx, dy) {
+            appState.spritePos.x += dx;
+            appState.spritePos.y += dy;
+            
+            // Boundary checks (roughly)
+            if (appState.spritePos.x > 180) appState.spritePos.x = 180;
+            if (appState.spritePos.x < -180) appState.spritePos.x = -180;
+            if (appState.spritePos.y > 180) appState.spritePos.y = 180;
+            if (appState.spritePos.y < -180) appState.spritePos.y = -180;
+
+            updateCoords();
+            drawStage();
+        }
+
+        function resetSprite() {
+            appState.spritePos = { x: 0, y: 0 };
+            updateCoords();
+            drawStage();
+        }
+
+        function updateCoords() {
+            document.getElementById('val-x').innerText = appState.spritePos.x;
+            document.getElementById('val-y').innerText = appState.spritePos.y;
+        }
+
+        // --- QUIZ LOGIC ---
+        function renderQuestion() {
+            const q = quizData[appState.quizIndex];
+            document.getElementById('quiz-counter').innerText = `Soal ${appState.quizIndex + 1}/${quizData.length}`;
+            document.getElementById('question-text').innerText = q.q;
+            
+            const optsContainer = document.getElementById('options-container');
+            optsContainer.innerHTML = '';
+
+            q.opts.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-lg border border-stone-200 hover:bg-stone-50 transition-colors flex items-center";
+                btn.innerHTML = `<span class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 flex items-center justify-center mr-3 font-bold text-xs">${String.fromCharCode(65+idx)}</span> ${opt}`;
+                btn.onclick = () => checkAnswer(idx, btn);
+                optsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIdx, btnElement) {
+            const q = quizData[appState.quizIndex];
+            const buttons = document.getElementById('options-container').querySelectorAll('button');
+            
+            // Disable all buttons
+            buttons.forEach(b => b.onclick = null);
+
+            if (selectedIdx === q.a) {
+                // Correct
+                btnElement.classList.add('bg-emerald-50', 'border-emerald-500');
+                btnElement.querySelector('span').classList.add('bg-emerald-500', 'text-white');
+                appState.score += 20; // 100 / 5 questions
+            } else {
+                // Wrong
+                btnElement.classList.add('bg-red-50', 'border-red-500');
+                btnElement.querySelector('span').classList.add('bg-red-500', 'text-white');
+                
+                // Highlight correct
+                const correctBtn = buttons[q.a];
+                correctBtn.classList.add('bg-emerald-50', 'border-emerald-500');
+            }
+
+            // Next button logic
+            setTimeout(() => {
+                appState.quizIndex++;
+                if (appState.quizIndex < quizData.length) {
+                    renderQuestion();
+                } else {
+                    showResult();
+                }
+            }, 1500);
+        }
+
+        function showResult() {
+            document.getElementById('quiz-question-block').classList.add('hidden');
+            document.getElementById('quiz-result-block').classList.remove('hidden');
+            document.getElementById('final-score').innerText = appState.score;
+        }
+
+        function restartQuiz() {
+            appState.quizIndex = 0;
+            appState.score = 0;
+            document.getElementById('quiz-result-block').classList.add('hidden');
+            document.getElementById('quiz-question-block').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        // --- INIT ---
+        window.onload = () => {
+            initChart();
+            renderQuestion();
+            // Start basic animations or setup if needed
+        };
+
+    </script>
+</body>
+</html>
