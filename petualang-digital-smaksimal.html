@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petualangan Digital - MPLS 2026 sMAKSIMAL</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Poppins:wght@500;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        accent: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            margin: 0;
+            overflow-x: hidden;
+            background-color: #f8fafc;
+        }
+
+        /* Screen Transitions */
+        .screen {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+            min-height: 100vh;
+        }
+        .screen.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        /* Splash Screen Background */
+        .splash-bg {
+            background-image: linear-gradient(rgba(12, 74, 110, 0.8), rgba(12, 74, 110, 0.9)), url('https://placehold.co/1920x1080/1e293b/ffffff?text=Gedung+Sekolah');
+            background-size: cover;
+            background-position: center;
+        }
+
+        /* Map Connecting Lines (Stylized Grid) */
+        .map-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            position: relative;
+        }
+
+        /* Checkpoint Card Hover Effects */
+        .checkpoint-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .checkpoint-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        /* Pulse Animation for active/next checkpoint */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 15px rgba(245, 158, 11, 0); }
+            100% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+        }
+        .pulse-icon {
+            animation: pulse-ring 2s infinite;
+        }
+
+        /* Flip Card Logic */
+        .flip-card {
+            background-color: transparent;
+            width: 100%;
+            height: 300px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .flip-card-front {
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            color: white;
+        }
+        .flip-card-back {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        /* Presenter specific styles */
+        .slide-up {
+            animation: slideUp 0.6s ease-out forwards;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- 1. SPLASH SCREEN -->
+    <div id="screen-splash" class="screen active flex-col items-center justify-center splash-bg text-white relative p-4">
+        <div class="absolute inset-0 bg-brand-900/60 mix-blend-multiply"></div>
+        
+        <div class="z-10 flex flex-col items-center text-center max-w-4xl mx-auto slide-up">
+            <div class="flex gap-6 mb-8 items-center">
+                <img src="https://placehold.co/120x120/ffffff/0c4a6e?text=Logo+SMK" alt="Logo Sekolah" class="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-white shadow-xl">
+                <img src="https://placehold.co/120x120/f59e0b/ffffff?text=Motiva\nSyam" alt="Foto Narasumber" class="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-white shadow-xl object-cover">
+            </div>
+            
+            <h1 class="font-heading text-4xl md:text-6xl font-black mb-4 leading-tight text-transparent bg-clip-text bg-gradient-to-r from-white to-brand-100">
+                Petualangan Digital yang Aman dan Beradab
+            </h1>
+            <h2 class="text-xl md:text-3xl font-semibold mb-2 text-accent-400">Bersama MotivaSyam</h2>
+            <p class="text-md md:text-xl font-light mb-12 max-w-2xl opacity-90 italic">
+                "Dibuat sepenuh hati untuk anak-anak hebat pada MPLS Ramah 2026 sMAKSIMAL"
+            </p>
+            
+            <button onclick="navigateTo('screen-map')" class="group relative px-8 py-4 bg-accent-500 hover:bg-accent-400 text-white font-bold rounded-full text-xl transition-all shadow-[0_0_20px_rgba(245,158,11,0.5)] hover:shadow-[0_0_30px_rgba(245,158,11,0.8)] overflow-hidden">
+                <span class="relative z-10 flex items-center gap-2">Mulai Petualangan <i class="fas fa-rocket transition-transform group-hover:translate-x-1"></i></span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. HOME (PETA SEKOLAH) -->
+    <div id="screen-map" class="screen flex-col bg-slate-50 min-h-screen pb-12">
+        <!-- Header -->
+        <header class="bg-brand-800 text-white p-6 shadow-md rounded-b-3xl mb-8 sticky top-0 z-50">
+            <div class="max-w-6xl mx-auto flex justify-between items-center">
+                <div>
+                    <h1 class="font-heading text-2xl font-bold">Peta Penjelajahan</h1>
+                    <p class="text-brand-100 text-sm">Pilih lokasi sesuai urutan misi kita hari ini.</p>
+                </div>
+                <div class="bg-brand-900 px-4 py-2 rounded-lg border border-brand-600 flex items-center gap-2">
+                    <i class="fas fa-users text-accent-400"></i>
+                    <span class="font-bold text-lg">130 Peserta (10 Kelompok)</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Map Grid -->
+        <div class="max-w-6xl mx-auto px-4 w-full flex-grow flex flex-col justify-center">
+            <div class="map-grid">
+                
+                <!-- Checkpoint 1 -->
+                <div onclick="navigateTo('screen-gerbang')" class="checkpoint-card bg-white rounded-2xl p-6 border-l-8 border-brand-500 cursor-pointer flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-full bg-brand-100 flex items-center justify-center text-brand-600 text-2xl pulse-icon">
+                        <i class="fas fa-archway"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Cekpoin 1</span>
+                        <h3 class="font-heading font-bold text-xl text-slate-800">Pintu Gerbang</h3>
+                        <p class="text-sm text-slate-500">Perkenalan & Ice Breaking</p>
+                    </div>
+                </div>
+
+                <!-- Checkpoint 2 -->
+                <div onclick="navigateTo('screen-masjid')" class="checkpoint-card bg-white rounded-2xl p-6 border-l-8 border-accent-500 cursor-pointer flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-full bg-accent-100 flex items-center justify-center text-accent-600 text-2xl">
+                        <i class="fas fa-mosque"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Cekpoin 2</span>
+                        <h3 class="font-heading font-bold text-xl text-slate-800">Masjid</h3>
+                        <p class="text-sm text-slate-500">Mitos atau Fakta? (Pre-test)</p>
+                    </div>
+                </div>
+
+                <!-- Checkpoint 3 -->
+                <div onclick="navigateTo('screen-lapangan')" class="checkpoint-card bg-white rounded-2xl p-6 border-l-8 border-green-500 cursor-pointer flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center text-green-600 text-2xl">
+                        <i class="fas fa-futbol"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Cekpoin 3</span>
+                        <h3 class="font-heading font-bold text-xl text-slate-800">Lapangan</h3>
+                        <p class="text-sm text-slate-500">Prinsip 3S (Screen Time, dll)</p>
+                    </div>
+                </div>
+
+                <!-- Checkpoint 4 -->
+                <div onclick="navigateTo('screen-kelas')" class="checkpoint-card bg-white rounded-2xl p-6 border-l-8 border-indigo-500 cursor-pointer flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 text-2xl">
+                        <i class="fas fa-chalkboard-teacher"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Cekpoin 4</span>
+                        <h3 class="font-heading font-bold text-xl text-slate-800">Ruang Kelas</h3>
+                        <p class="text-sm text-slate-500">Aktivitas: Flash Poster</p>
+                    </div>
+                </div>
+
+                <!-- Checkpoint 5 -->
+                <div onclick="navigateTo('screen-bengkel')" class="checkpoint-card bg-white rounded-2xl p-6 border-l-8 border-red-500 cursor-pointer flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center text-red-600 text-2xl">
+                        <i class="fas fa-tools"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Cekpoin 5</span>
+                        <h3 class="font-heading font-bold text-xl text-slate-800">Bengkel Praktik</h3>
+                        <p class="text-sm text-slate-500">Bijak Bersosial Media</p>
+                    </div>
+                </div>
+
+                <!-- Checkpoint 6 -->
+                <div onclick="navigateTo('screen-lab')" class="checkpoint-card bg-white rounded-2xl p-6 border-l-8 border-purple-500 cursor-pointer flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 text-2xl">
+                        <i class="fas fa-laptop-code"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Cekpoin 6</span>
+                        <h3 class="font-heading font-bold text-xl text-slate-800">Lab / Studio</h3>
+                        <p class="text-sm text-slate-500">Simulasi Kasus (Games)</p>
+                    </div>
+                </div>
+
+                <!-- Checkpoint 7 -->
+                <div onclick="navigateTo('screen-aula')" class="checkpoint-card bg-white rounded-2xl p-6 border-l-8 border-teal-500 cursor-pointer flex items-center gap-4 md:col-span-2 lg:col-span-1 lg:col-start-2">
+                    <div class="w-16 h-16 rounded-full bg-teal-100 flex items-center justify-center text-teal-600 text-2xl">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Cekpoin 7</span>
+                        <h3 class="font-heading font-bold text-xl text-slate-800">Aula Utama</h3>
+                        <p class="text-sm text-slate-500">Refleksi & Penutup</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. CEKPOIN 1: GERBANG -->
+    <div id="screen-gerbang" class="screen flex-col bg-white">
+        <div class="p-4 flex justify-start border-b">
+            <button onclick="navigateTo('screen-map')" class="text-brand-600 hover:bg-brand-50 px-4 py-2 rounded-lg font-bold flex items-center gap-2"><i class="fas fa-arrow-left"></i> Kembali ke Peta</button>
+        </div>
+        <div class="flex-grow flex flex-col items-center justify-center p-8 max-w-4xl mx-auto w-full text-center">
+            <div class="bg-brand-50 p-10 rounded-3xl w-full border border-brand-100 shadow-lg slide-up">
+                <i class="fas fa-archway text-6xl text-brand-500 mb-6"></i>
+                <h2 class="font-heading text-4xl font-black mb-2 text-brand-900">Selamat Datang!</h2>
+                <h3 class="text-xl text-brand-600 mb-8 font-semibold">Profil Narasumber & Persiapan Pasukan</h3>
+                
+                <div class="flex flex-col md:flex-row items-center gap-8 bg-white p-6 rounded-2xl shadow-sm text-left mb-8">
+                    <img src="https://placehold.co/200x200/f59e0b/ffffff?text=MotivaSyam" alt="MotivaSyam" class="w-40 h-40 rounded-2xl object-cover shadow-md">
+                    <div>
+                        <h4 class="font-heading text-2xl font-bold text-slate-800 mb-2">MotivaSyam</h4>
+                        <p class="text-slate-600 mb-2"><i class="fas fa-briefcase w-6 text-brand-500"></i> Praktisi Etika Digital & Edukator</p>
+                        <p class="text-slate-600"><i class="fas fa-bullseye w-6 text-brand-500"></i> Misi hari ini: Membekali calon ahli mesin (TKR) dan maestro visual (DKV) dengan tameng digital!</p>
+                    </div>
+                </div>
+
+                <div class="bg-accent-100 p-6 rounded-2xl border border-accent-200">
+                    <h4 class="font-bold text-accent-800 text-lg mb-2"><i class="fas fa-bolt"></i> Energi Cek (Ice Breaking)</h4>
+                    <p class="text-slate-700">Fasilitator akan memandu yel-yel pemusatan fokus sebelum petualangan dimulai. Pastikan 10 kelompok siap berteriak!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. CEKPOIN 2: MASJID (PRE-TEST INTERAKTIF) -->
+    <div id="screen-masjid" class="screen flex-col bg-slate-800 text-white">
+        <div class="p-4 flex justify-between items-center border-b border-slate-700 bg-slate-900">
+            <button onclick="navigateTo('screen-map')" class="text-slate-300 hover:text-white px-4 py-2 font-bold flex items-center gap-2"><i class="fas fa-arrow-left"></i> Peta</button>
+            <span class="font-heading font-bold text-accent-400"><i class="fas fa-mosque"></i> Sesi Pre-test Klasikal</span>
+        </div>
+        
+        <div class="flex-grow flex flex-col items-center justify-center p-8 max-w-5xl mx-auto w-full text-center">
+            
+            <div id="quiz-container" class="w-full bg-slate-900 p-8 md:p-12 rounded-3xl border border-slate-700 shadow-2xl relative overflow-hidden">
+                <!-- Progress indicator -->
+                <div class="absolute top-0 left-0 h-2 bg-slate-700 w-full">
+                    <div id="quiz-progress" class="h-full bg-accent-500 transition-all duration-300 w-1/5"></div>
+                </div>
+
+                <h3 class="text-brand-400 text-sm font-bold uppercase tracking-widest mb-2" id="quiz-counter">Pertanyaan 1 dari 5</h3>
+                
+                <div class="min-h-[150px] flex items-center justify-center mb-8">
+                    <h2 id="quiz-question" class="font-heading text-2xl md:text-4xl font-bold leading-tight">
+                        Main HP sambil tiduran di kasur gelap sebelum tidur bikin kita cepat ngantuk.
+                    </h2>
+                </div>
+
+                <div id="quiz-buttons" class="grid grid-cols-2 gap-4 max-w-xl mx-auto mb-8">
+                    <button onclick="answerQuiz('Mitos')" class="py-6 bg-red-500 hover:bg-red-600 rounded-xl text-3xl font-black transition-colors shadow-[0_5px_0_#991b1b] active:translate-y-[5px] active:shadow-none">MITOS</button>
+                    <button onclick="answerQuiz('Fakta')" class="py-6 bg-emerald-500 hover:bg-emerald-600 rounded-xl text-3xl font-black transition-colors shadow-[0_5px_0_#065f46] active:translate-y-[5px] active:shadow-none">FAKTA</button>
+                </div>
+                
+                <p class="text-slate-400 text-sm mt-4"><i class="fas fa-info-circle"></i> Jawab bersama-sama: <b>Angkat tangan KANAN (Fakta) / KIRI (Mitos)</b></p>
+
+                <!-- Feedback Area (Hidden by default) -->
+                <div id="quiz-feedback" class="hidden mt-6 p-6 rounded-2xl animate-fade-in text-left">
+                    <h3 id="feedback-title" class="font-heading text-3xl font-black mb-2"></h3>
+                    <p id="feedback-desc" class="text-lg text-slate-100"></p>
+                    <div class="mt-6 text-center">
+                        <button onclick="nextQuiz()" class="px-8 py-3 bg-brand-600 hover:bg-brand-500 text-white rounded-full font-bold text-lg">Pertanyaan Selanjutnya <i class="fas fa-arrow-right ml-2"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Completion Screen -->
+            <div id="quiz-completion" class="hidden w-full text-center">
+                <i class="fas fa-check-circle text-6xl text-emerald-500 mb-4"></i>
+                <h2 class="font-heading text-4xl font-bold mb-4">Pemanasan Selesai!</h2>
+                <p class="text-xl text-slate-300 mb-8">Sekarang kita masuk ke materi inti untuk menjawab tantangan digital kalian.</p>
+                <button onclick="navigateTo('screen-map')" class="px-8 py-4 bg-accent-500 hover:bg-accent-400 rounded-full font-bold text-xl text-slate-900 shadow-lg">Lanjut Perjalanan <i class="fas fa-map-marked-alt ml-2"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. CEKPOIN 3: LAPANGAN (MATERI 3S) -->
+    <div id="screen-lapangan" class="screen flex-col bg-green-50">
+        <div class="p-4 flex justify-start border-b border-green-200 bg-white">
+            <button onclick="navigateTo('screen-map')" class="text-green-700 hover:bg-green-100 px-4 py-2 rounded-lg font-bold flex items-center gap-2"><i class="fas fa-arrow-left"></i> Peta</button>
+        </div>
+        <div class="flex-grow p-8 max-w-6xl mx-auto w-full">
+            <div class="text-center mb-10 slide-up">
+                <h2 class="font-heading text-4xl md:text-5xl font-black text-green-900 mb-4">Prinsip 3S</h2>
+                <p class="text-xl text-green-700">Atur Waktu dan Tempat Main Gawai</p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8">
+                <!-- S1 -->
+                <div class="bg-white p-8 rounded-3xl shadow-lg border-t-8 border-brand-500">
+                    <div class="w-16 h-16 bg-brand-100 text-brand-600 rounded-2xl flex items-center justify-center text-3xl mb-6 mx-auto"><i class="fas fa-hourglass-half"></i></div>
+                    <h3 class="font-heading text-2xl font-bold text-center mb-4">Screen <span class="text-brand-500">Time</span></h3>
+                    <p class="text-slate-600 text-center mb-4 font-semibold">(Waktu Layar)</p>
+                    <ul class="text-slate-700 space-y-3">
+                        <li class="flex gap-2"><i class="fas fa-times-circle text-red-500 mt-1"></i> Jangan biarkan gawai menguasai waktu produktifmu.</li>
+                        <li class="flex gap-2"><i class="fas fa-exclamation-triangle text-accent-500 mt-1"></i> Bahaya DKV: Mata lelah, creative block.</li>
+                        <li class="flex gap-2"><i class="fas fa-exclamation-triangle text-accent-500 mt-1"></i> Bahaya TKR: Kehilangan fokus berakibat fatal.</li>
+                    </ul>
+                </div>
+
+                <!-- S2 -->
+                <div class="bg-white p-8 rounded-3xl shadow-lg border-t-8 border-accent-500">
+                    <div class="w-16 h-16 bg-accent-100 text-accent-600 rounded-2xl flex items-center justify-center text-3xl mb-6 mx-auto"><i class="fas fa-eye-slash"></i></div>
+                    <h3 class="font-heading text-2xl font-bold text-center mb-4">Screen <span class="text-accent-500">Break</span></h3>
+                    <p class="text-slate-600 text-center mb-4 font-semibold">(Jeda Layar)</p>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-center">
+                        <h4 class="font-black text-xl mb-2 text-slate-800">Aturan 20-20-20</h4>
+                        <p class="text-sm text-slate-600">Tiap <b class="text-accent-600">20 Menit</b> menatap layar,<br>
+                        Lihat benda <b class="text-accent-600">20 Kaki (6 meter)</b>,<br>
+                        Selama <b class="text-accent-600">20 Detik</b>.</p>
+                    </div>
+                </div>
+
+                <!-- S3 -->
+                <div class="bg-white p-8 rounded-3xl shadow-lg border-t-8 border-red-500">
+                    <div class="w-16 h-16 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center text-3xl mb-6 mx-auto"><i class="fas fa-ban"></i></div>
+                    <h3 class="font-heading text-2xl font-bold text-center mb-4">Screen <span class="text-red-500">Zone</span></h3>
+                    <p class="text-slate-600 text-center mb-4 font-semibold">(Zona Layar)</p>
+                    <p class="mb-2 text-center text-slate-700 font-bold">Area "Haram" Gawai:</p>
+                    <ul class="text-slate-700 space-y-3">
+                        <li class="flex gap-2 items-center bg-red-50 p-2 rounded-lg"><i class="fas fa-bed text-red-500"></i> Kasur (saat jam tidur)</li>
+                        <li class="flex gap-2 items-center bg-red-50 p-2 rounded-lg"><i class="fas fa-toilet text-red-500"></i> Toilet (banyak bakteri)</li>
+                        <li class="flex gap-2 items-center bg-red-50 p-2 rounded-lg"><i class="fas fa-tools text-red-500"></i> Area Praktik Bengkel!</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. CEKPOIN 4: KELAS (AKTIVITAS KELOMPOK) -->
+    <div id="screen-kelas" class="screen flex-col bg-indigo-50">
+         <div class="p-4 flex justify-start border-b border-indigo-200 bg-white">
+            <button onclick="navigateTo('screen-map')" class="text-indigo-700 hover:bg-indigo-100 px-4 py-2 rounded-lg font-bold flex items-center gap-2"><i class="fas fa-arrow-left"></i> Peta</button>
+        </div>
+        <div class="flex-grow flex flex-col p-8 max-w-5xl mx-auto w-full">
+            <div class="flex-grow bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col md:flex-row">
+                
+                <!-- Instructions -->
+                <div class="p-8 md:p-12 md:w-2/3 bg-white">
+                    <div class="inline-block px-4 py-1 bg-indigo-100 text-indigo-700 font-bold rounded-full text-sm mb-4">Aktivitas Kelompok</div>
+                    <h2 class="font-heading text-4xl font-black text-slate-800 mb-6">Flash Poster 3S</h2>
+                    
+                    <div class="space-y-6 text-lg text-slate-700">
+                        <p><strong>Misi:</strong> Buat 1 Tagline Iklan Layanan Masyarakat (Kampanye 3S) yang paling <em>catchy</em>, lucu, atau menohok sesuai jurusan kalian (DKV/TKR).</p>
+                        
+                        <div class="bg-indigo-50 p-4 border-l-4 border-indigo-500 rounded-r-lg">
+                            <h4 class="font-bold text-indigo-900 mb-2">Contoh Ide:</h4>
+                            <ul class="list-disc pl-5 space-y-2 text-sm">
+                                <li><b>TKR:</b> "Mesin Overheat Aja Mogok, Apalagi Otak Lo! Lakukan Screen Break Tiap 20 Menit."</li>
+                                <li><b>DKV:</b> "Resolusi Matamu Lebih Penting dari Resolusi Layar. Jangan Bawa HP ke Kasur!"</li>
+                            </ul>
+                        </div>
+                        
+                        <p><i class="fas fa-pen-fancy text-indigo-500"></i> <b>Aturan:</b> Gunakan kertas plano & spidol. Tulis besar-besar. Kolaborasi: DKV urus tipografi, TKR sumbang ide kata-kata!</p>
+                        <p><i class="fas fa-microphone-alt text-indigo-500"></i> Presentasikan di tempat (berdiri di meja kelompok) setelah waktu habis.</p>
+                    </div>
+                </div>
+
+                <!-- Timer Panel -->
+                <div class="md:w-1/3 bg-indigo-600 text-white p-8 flex flex-col items-center justify-center">
+                    <h3 class="text-xl font-semibold mb-6">Sisa Waktu Disukusi:</h3>
+                    
+                    <div class="bg-slate-900/40 w-full rounded-3xl p-6 text-center mb-8 shadow-inner border border-white/10">
+                        <span id="timer-display" class="font-heading text-6xl md:text-7xl font-black font-mono">15:00</span>
+                    </div>
+                    
+                    <div class="flex gap-4">
+                        <button onclick="startTimer()" class="w-14 h-14 bg-emerald-500 hover:bg-emerald-400 rounded-full flex items-center justify-center text-2xl shadow-lg transition-transform active:scale-95"><i class="fas fa-play"></i></button>
+                        <button onclick="pauseTimer()" class="w-14 h-14 bg-accent-500 hover:bg-accent-400 rounded-full flex items-center justify-center text-2xl shadow-lg transition-transform active:scale-95"><i class="fas fa-pause"></i></button>
+                        <button onclick="resetTimer()" class="w-14 h-14 bg-slate-700 hover:bg-slate-600 rounded-full flex items-center justify-center text-2xl shadow-lg transition-transform active:scale-95"><i class="fas fa-redo"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. CEKPOIN 5: BENGKEL (BIJAK SOSMED) -->
+    <div id="screen-bengkel" class="screen flex-col bg-slate-900 text-white">
+        <div class="p-4 flex justify-start border-b border-slate-700 bg-slate-800">
+            <button onclick="navigateTo('screen-map')" class="text-slate-300 hover:text-white px-4 py-2 font-bold flex items-center gap-2"><i class="fas fa-arrow-left"></i> Peta</button>
+        </div>
+        <div class="flex-grow flex flex-col items-center justify-center p-8 max-w-6xl mx-auto w-full">
+            <h2 class="font-heading text-4xl md:text-5xl font-black mb-12 text-center text-transparent bg-clip-text bg-gradient-to-r from-accent-400 to-brand-400">Siap Bijak Bermedia Sosial</h2>
+            
+            <div class="flex flex-col md:flex-row gap-6 w-full">
+                <!-- J -->
+                <div class="flex-1 bg-slate-800 border border-slate-700 p-8 rounded-3xl relative overflow-hidden group hover:border-brand-500 transition-colors">
+                    <div class="absolute -right-4 -top-4 text-[120px] font-black text-slate-700/50 group-hover:text-brand-500/20 transition-colors">J</div>
+                    <h3 class="text-3xl font-heading font-bold text-brand-400 mb-4 relative z-10">Jejak Digital <br>itu Abadi</h3>
+                    <p class="text-slate-300 relative z-10">Hati-hati dengan amarah sesaat. Menghina sekolah/guru bisa berakibat ditolaknya lamaran kerja kalian di masa depan. Internet tidak pernah lupa.</p>
+                </div>
+
+                <!-- A -->
+                <div class="flex-1 bg-slate-800 border border-slate-700 p-8 rounded-3xl relative overflow-hidden group hover:border-accent-500 transition-colors">
+                    <div class="absolute -right-4 -top-4 text-[120px] font-black text-slate-700/50 group-hover:text-accent-500/20 transition-colors">A</div>
+                    <h3 class="text-3xl font-heading font-bold text-accent-400 mb-4 relative z-10">Aman dari Hoaks <br>& Penipuan</h3>
+                    <p class="text-slate-300 relative z-10">Saring sebelum Sharing! Jangan asal klik link APK (undangan, resi paket) atau lowongan kerja palsu yang dikirim via WA.</p>
+                </div>
+
+                <!-- P -->
+                <div class="flex-1 bg-slate-800 border border-slate-700 p-8 rounded-3xl relative overflow-hidden group hover:border-green-500 transition-colors">
+                    <div class="absolute -right-4 -top-4 text-[120px] font-black text-slate-700/50 group-hover:text-green-500/20 transition-colors">P</div>
+                    <h3 class="text-3xl font-heading font-bold text-green-400 mb-4 relative z-10">Personal <br>Branding</h3>
+                    <p class="text-slate-300 relative z-10">Ubah sosmed dari tempat sambat menjadi <b>Pameran Karya</b>. DKV pamer desain, TKR pamer modifikasi/tips otomotif. Buat HRD terkesan!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. CEKPOIN 6: LAB/STUDIO (KARTU SITUASI) -->
+    <div id="screen-lab" class="screen flex-col bg-purple-50">
+        <div class="p-4 flex justify-start border-b border-purple-200 bg-white">
+            <button onclick="navigateTo('screen-map')" class="text-purple-700 hover:bg-purple-100 px-4 py-2 rounded-lg font-bold flex items-center gap-2"><i class="fas fa-arrow-left"></i> Peta</button>
+        </div>
+        <div class="flex-grow flex flex-col items-center justify-center p-8 max-w-6xl mx-auto w-full text-center">
+            <h2 class="font-heading text-4xl font-black text-purple-900 mb-2">Games: What Would You Do?</h2>
+            <p class="text-lg text-purple-700 mb-10">Klik kartu untuk melihat situasi. Diskusikan 1 menit, lalu presentasikan solusinya!</p>
+            
+            <div class="grid md:grid-cols-3 gap-8 w-full">
+                <!-- Card 1 -->
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front bg-gradient-to-br from-indigo-500 to-purple-600">
+                            <h3 class="font-heading text-2xl font-bold mb-4">Kasus 1</h3>
+                            <i class="fas fa-comment-slash text-5xl mb-4 text-white/50"></i>
+                            <p class="text-sm font-bold bg-white/20 px-4 py-1 rounded-full">Cyberbullying / Privasi</p>
+                            <p class="mt-4 text-sm opacity-80">(Klik untuk membalik)</p>
+                        </div>
+                        <div class="flip-card-back bg-white border-4 border-purple-500 !text-slate-800">
+                            <i class="fas fa-exclamation-circle text-3xl text-red-500 mb-4"></i>
+                            <p class="text-lg font-semibold leading-relaxed">"Foto temanmu saat tidur ngiler di kelas dijadikan stiker WA tanpa izinnya. Apa yang kamu lakukan?"</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front bg-gradient-to-br from-blue-500 to-indigo-600">
+                            <h3 class="font-heading text-2xl font-bold mb-4">Kasus 2</h3>
+                            <i class="fas fa-id-card text-5xl mb-4 text-white/50"></i>
+                            <p class="text-sm font-bold bg-white/20 px-4 py-1 rounded-full">Doxing / Keamanan</p>
+                            <p class="mt-4 text-sm opacity-80">(Klik untuk membalik)</p>
+                        </div>
+                        <div class="flip-card-back bg-white border-4 border-indigo-500 !text-slate-800">
+                            <i class="fas fa-search-location text-3xl text-accent-500 mb-4"></i>
+                            <p class="text-lg font-semibold leading-relaxed">"Kamu nemu dompet di kantin. Biar cepat ketemu yang punya, kamu foto KTP-nya tanpa disensor dan kamu post di Story IG. Benar atau Salah? Kenapa?"</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front bg-gradient-to-br from-rose-500 to-pink-600">
+                            <h3 class="font-heading text-2xl font-bold mb-4">Kasus 3</h3>
+                            <i class="fas fa-angry text-5xl mb-4 text-white/50"></i>
+                            <p class="text-sm font-bold bg-white/20 px-4 py-1 rounded-full">Emosi Profesional</p>
+                            <p class="mt-4 text-sm opacity-80">(Klik untuk membalik)</p>
+                        </div>
+                        <div class="flip-card-back bg-white border-4 border-pink-500 !text-slate-800">
+                            <i class="fas fa-paint-brush text-3xl text-brand-500 mb-4"></i>
+                            <p class="text-lg font-semibold leading-relaxed">"Kamu posting hasil gambarmu (DKV) atau hasil servis motormu (TKR), tapi ada akun yang komen 'Jelek banget, buang aja'. Reaksi terbaikmu?"</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 9. CEKPOIN 7: AULA (REFLEKSI) -->
+    <div id="screen-aula" class="screen flex-col bg-teal-50">
+         <div class="p-4 flex justify-start border-b border-teal-200 bg-white">
+            <button onclick="navigateTo('screen-map')" class="text-teal-700 hover:bg-teal-100 px-4 py-2 rounded-lg font-bold flex items-center gap-2"><i class="fas fa-arrow-left"></i> Peta</button>
+        </div>
+        <div class="flex-grow flex flex-col items-center justify-center p-8 max-w-4xl mx-auto w-full text-center slide-up">
+            <i class="fas fa-award text-7xl text-teal-500 mb-6 drop-shadow-lg"></i>
+            <h2 class="font-heading text-4xl md:text-5xl font-black text-teal-900 mb-6">Misi Selesai! Saatnya Refleksi</h2>
+            
+            <div class="bg-white p-8 md:p-12 rounded-3xl shadow-xl w-full border-t-8 border-teal-500 relative">
+                <i class="fas fa-quote-left absolute top-8 left-8 text-4xl text-teal-100"></i>
+                <p class="text-2xl md:text-3xl font-heading text-slate-700 leading-snug mb-8 relative z-10 mt-6">
+                    "Satu hal yang akan saya <b class="text-teal-600 border-b-4 border-accent-400">Ubah</b> dari kebiasaan main HP saya mulai hari ini adalah..."
+                </p>
+                
+                <div class="flex flex-col gap-4 max-w-lg mx-auto mt-10">
+                    <div class="bg-teal-50 p-4 rounded-xl flex items-start gap-4 text-left border border-teal-200">
+                        <div class="bg-teal-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold flex-shrink-0 mt-1">1</div>
+                        <div>
+                            <p class="font-bold text-teal-900">Klasikal (Lisan):</p>
+                            <p class="text-sm text-slate-600">2-3 Sukarelawan maju ke depan untuk menjawab (ada hadiah permen!)</p>
+                        </div>
+                    </div>
+                    <div class="bg-amber-50 p-4 rounded-xl flex items-start gap-4 text-left border border-amber-200">
+                        <div class="bg-amber-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold flex-shrink-0 mt-1">2</div>
+                        <div>
+                            <p class="font-bold text-amber-900">Tulisan (Semua):</p>
+                            <p class="text-sm text-slate-600">Tuliskan 1 komitmen tersebut di buku catatan/tugas MPLS kalian sekarang.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <p class="mt-12 text-teal-700 font-semibold animate-pulse">Terima kasih, Calon Ahli Visual & Mekanik Hebat sMAKSIMAL!</p>
+        </div>
+    </div>
+
+    <!-- Custom Modal for Notifications (replacing alert) -->
+    <div id="custom-modal" class="fixed inset-0 bg-slate-900/80 z-[100] hidden flex-col items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl transform scale-95 transition-transform" id="modal-content">
+            <i id="modal-icon" class="fas fa-info-circle text-5xl mb-4"></i>
+            <h3 id="modal-title" class="font-heading font-bold text-2xl mb-2 text-slate-800">Pesan</h3>
+            <p id="modal-text" class="text-slate-600 mb-6">Isi pesan</p>
+            <button onclick="closeModal()" class="w-full py-3 bg-brand-600 hover:bg-brand-500 text-white rounded-xl font-bold transition-colors">Mengerti</button>
+        </div>
+    </div>
+
+
+    <script>
+        // --- Navigation Logic ---
+        function navigateTo(screenId) {
+            // Hide all screens
+            document.querySelectorAll('.screen').forEach(s => {
+                s.classList.remove('active');
+                // slight delay to allow fade out if we were doing complex animations
+            });
+            
+            // Show target
+            const target = document.getElementById(screenId);
+            if(target) {
+                target.classList.add('active');
+                window.scrollTo(0, 0); // Reset scroll position
+            }
+        }
+
+        // --- Custom Modal Logic (Alert Replacement) ---
+        function showModal(title, text, type = 'info') {
+            const modal = document.getElementById('custom-modal');
+            const icon = document.getElementById('modal-icon');
+            
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-text').innerText = text;
+            
+            icon.className = 'fas text-5xl mb-4 ';
+            if(type === 'success') icon.className += 'fa-check-circle text-emerald-500';
+            else if(type === 'warning') icon.className += 'fa-exclamation-triangle text-accent-500';
+            else if(type === 'error') icon.className += 'fa-times-circle text-red-500';
+            else icon.className += 'fa-info-circle text-brand-500';
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            // tiny delay for transition
+            setTimeout(() => {
+                document.getElementById('modal-content').classList.remove('scale-95');
+                document.getElementById('modal-content').classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-modal');
+            document.getElementById('modal-content').classList.remove('scale-100');
+            document.getElementById('modal-content').classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 200);
+        }
+
+
+        // --- Pre-test Logic (Masjid) ---
+        const quizData = [
+            {
+                q: "Main HP sambil tiduran di kasur gelap sebelum tidur bikin kita cepat ngantuk.",
+                type: "Mitos",
+                exp: "Blue light (cahaya biru) dari layar gawai justru menipu otak kita dan mengganggu produksi hormon Melatonin (hormon tidur). Akibatnya, kita makin susah tidur!"
+            },
+            {
+                q: "Anak DKV butuh mata tajam, jadi kita harus jeda lihat layar setiap 2 jam sekali.",
+                type: "Mitos",
+                exp: "2 jam terlalu lama! Aturan medis yang benar adalah 20-20-20. Setiap 20 menit menatap layar, istirahatkan mata dengan melihat benda sejauh 20 kaki (6 meter) selama 20 detik."
+            },
+            {
+                q: "Bawa HP ke toilet sekolah itu aman selama gak kecemplung.",
+                type: "Mitos",
+                exp: "Layar HP menyerap ribuan bakteri feses (E. coli) saat di toilet. Kuman ini akan pindah ke tangan lalu ke makananmu. Toilet adalah Zona Terlarang Layar (Screen Zone)!"
+            },
+            {
+                q: "Pakai akun anonim/fake buat hate speech di IG atau TikTok tidak bisa dilacak polisi.",
+                type: "Mitos",
+                exp: "Jejak digital selalu ada. Tim Cyber Polisi bisa melacak dari Alamat IP (IP Address) dan data perangkat provider internetmu walaupun pakai akun palsu."
+            },
+            {
+                q: "Bikin portofolio hasil bongkar mesin (TKR) atau gambar (DKV) di sosmed bisa bikin gampang dapat kerja nanti.",
+                type: "Fakta",
+                exp: "Ini yang namanya Personal Branding yang positif! HRD zaman sekarang mengecek rekam jejak digital pelamar sebelum menerima kerja."
+            }
+        ];
+
+        let currentQIndex = 0;
+
+        function loadQuiz() {
+            const q = quizData[currentQIndex];
+            document.getElementById('quiz-question').innerText = q.q;
+            document.getElementById('quiz-counter').innerText = `Pertanyaan ${currentQIndex + 1} dari ${quizData.length}`;
+            document.getElementById('quiz-progress').style.width = `${((currentQIndex) / quizData.length) * 100}%`;
+            
+            // Reset UI
+            document.getElementById('quiz-buttons').classList.remove('hidden');
+            document.getElementById('quiz-feedback').classList.add('hidden');
+        }
+
+        function answerQuiz(userAnswer) {
+            const q = quizData[currentQIndex];
+            const isCorrect = userAnswer === q.type;
+            
+            const titleEl = document.getElementById('feedback-title');
+            const descEl = document.getElementById('feedback-desc');
+            const feedbackBox = document.getElementById('quiz-feedback');
+
+            // Hide buttons
+            document.getElementById('quiz-buttons').classList.add('hidden');
+
+            if(isCorrect) {
+                titleEl.innerText = "YAP, TEPAT SEKALI!";
+                titleEl.className = "font-heading text-3xl font-black mb-2 text-emerald-400";
+                feedbackBox.className = "mt-6 p-6 rounded-2xl animate-fade-in text-left bg-emerald-900/30 border border-emerald-500/50 block";
+            } else {
+                titleEl.innerText = "TETOOOT! SALAH!";
+                titleEl.className = "font-heading text-3xl font-black mb-2 text-red-400";
+                feedbackBox.className = "mt-6 p-6 rounded-2xl animate-fade-in text-left bg-red-900/30 border border-red-500/50 block";
+            }
+
+            descEl.innerHTML = `<span class="font-bold text-white block mb-2">Jawaban yang benar adalah: ${q.type.toUpperCase()}</span> ${q.exp}`;
+            document.getElementById('quiz-progress').style.width = `${((currentQIndex + 1) / quizData.length) * 100}%`;
+        }
+
+        function nextQuiz() {
+            currentQIndex++;
+            if (currentQIndex < quizData.length) {
+                loadQuiz();
+            } else {
+                // Show completion
+                document.getElementById('quiz-container').classList.add('hidden');
+                document.getElementById('quiz-completion').classList.remove('hidden');
+            }
+        }
+
+        // Initialize quiz on load
+        loadQuiz();
+
+
+        // --- Timer Logic (Kelas) ---
+        let timerInterval;
+        let timeLeft = 15 * 60; // 15 minutes in seconds
+        const timerDisplay = document.getElementById('timer-display');
+
+        function updateTimerDisplay() {
+            let m = Math.floor(timeLeft / 60);
+            let s = timeLeft % 60;
+            m = m < 10 ? '0' + m : m;
+            s = s < 10 ? '0' + s : s;
+            timerDisplay.innerText = `${m}:${s}`;
+            
+            if(timeLeft < 60) {
+                timerDisplay.classList.add('text-red-500');
+            } else {
+                timerDisplay.classList.remove('text-red-500');
+            }
+        }
+
+        function startTimer() {
+            if (timerInterval) return; // already running
+            timerInterval = setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    updateTimerDisplay();
+                } else {
+                    pauseTimer();
+                    showModal("Waktu Habis!", "Waktu diskusi kelompok sudah selesai. Silakan perwakilan berdiri di tempat untuk presentasi Tagline Iklan Layanan Masyarakat!", "warning");
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            timeLeft = 15 * 60;
+            updateTimerDisplay();
+        }
+
+    </script>
+</body>
+</html>
